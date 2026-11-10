@@ -9,7 +9,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Hero extends Model
 {
     use HasFactory;
-     public function coreSkillResourceA(): BelongsTo
+    protected $fillable = [
+        'name',
+        'rarity',
+        'element',
+        'specialty',
+        'core_skill_resource_A_id',
+        'core_skill_resource_S_id'
+    ];
+    public function coreSkillResourceA(): BelongsTo
     {
         return $this->belongsTo(Resource::class, 'core_skill_resource_A_id');
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Hero;
+use App\Models\Resource;
 use Illuminate\Http\Request;
 
 class HeroController extends Controller
@@ -10,11 +11,14 @@ class HeroController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+
+    public function index(Request $request)
     {
+        $perpage = $request->perpage ?? 2;
+
         return view('heroes', [
-            'heroes'=> Hero::all()
-        ]);
+            'heroes' => Hero::paginate($perpage)->withQueryString()        
+            ]);
     }
     
     /**
@@ -32,7 +36,7 @@ class HeroController extends Controller
      */
     public function create()
     {
-        //
+        return view('hero_create', ['resources' => Resource::all()]);
     }
 
     /**
@@ -40,7 +44,19 @@ class HeroController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'name'=> 'required|unique:heroes|max:255',
+            'rarity' => 'required|integer',
+            'element' => 'required|integer',
+            'specialty' => 'required|integer',
+            'core_skill_resource_A_id' => 'required|integer|exists:resources,id',
+            'core_skill_resource_S_id' => 'required|integer|exists:resources,id',
+        ]);
+
+        $hero = new Hero($validated);
+        $hero->save();
+
+        return redirect('/heroes');
     }
 
 
@@ -49,15 +65,31 @@ class HeroController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        return view('hero_edit', [
+            'hero' => Hero::all()->where('id', $id)->first(),
+            'resources' => Resource::all()
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, $id)
     {
-        //
+        $hero = Hero::findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|unique:heroes,name,' . $hero->id . '|max:255',
+            'rarity' => 'required|integer',
+            'element' => 'required|string',
+            'specialty' => 'required|string',
+            'core_skill_resource_A_id' => 'required|integer|exists:resources,id',
+            'core_skill_resource_S_id' => 'required|integer|exists:resources,id'
+        ]);
+
+        $hero->update($validated);
+
+        return redirect('/heroes');
     }
 
     /**
@@ -65,6 +97,7 @@ class HeroController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        Hero::destroy($id);
+        return redirect('/heroes');
     }
 }
