@@ -1,12 +1,12 @@
 @if ($paginator->hasPages())
     <form method="get" action="{{ url()->current() }}" class="d-flex align-items-center gap-2 mb-3">
-        <label for="perpage">Элементов на странице:</label>
-        <select id="perpage" name="perpage" class="form-select w-auto">
-            @foreach ([2, 3, 4] as $perPage)
+        <label for="perpage" class="form-label mb-0">Элементов на странице:</label>
+        <select id="perpage" name="perpage" class="form-select form-select-sm w-auto">
+            @foreach ([10, 20, 50] as $perPage)
                 <option value="{{ $perPage }}" @selected($paginator->perPage() === $perPage)>{{ $perPage }}</option>
             @endforeach
         </select>
-        <input type="submit" value="Изменить" class="btn btn-secondary">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Применить</button>
     </form>
 
     <nav class="d-flex justify-items-center justify-content-between">

@@ -16,22 +16,21 @@ Route::get('/hello', function () {
 
 Route::get('/resource/{id}', [ResourceController::class, 'show']);
 
-Route::get('/heroes', [HeroController::class, 'index']);
+Route::get('/heroes', [HeroController::class, 'index'])->name('heroes.index');
 
 Route::get('/users/{id}', [UserController::class, 'show']);
 
-
-Route::get('/heroes/create', [HeroController::class, 'create'])->middleware('auth');
-Route::post('/heroes', [HeroController::class, 'store'])->middleware('auth');
-
-Route::get('/heroes/edit/{id}', [HeroController::class, 'edit'])->middleware('auth');
-Route::post('/heroes/{id}', [HeroController::class, 'update'])->middleware('auth');
-
-Route::get('/heroes/destroy/{id}', [HeroController::class, 'destroy'])->middleware('auth');
+Route::middleware('auth')->group(function () {
+    Route::get('/heroes/create', [HeroController::class, 'create'])->name('heroes.create');
+    Route::post('/heroes', [HeroController::class, 'store'])->name('heroes.store');
+    Route::get('/heroes/{hero}/edit', [HeroController::class, 'edit'])->name('heroes.edit');
+    Route::put('/heroes/{hero}', [HeroController::class, 'update'])->name('heroes.update');
+    Route::delete('/heroes/{hero}', [HeroController::class, 'destroy'])->name('heroes.destroy');
+});
 
 Route::get('/login', [LoginController::class, 'login'])->name('login');
-Route::get('/logout', [LoginController::class, 'logout']);
-Route::post('/auth', [LoginController::class, 'authenticate']);
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::post('/auth', [LoginController::class, 'authenticate'])->name('authenticate');
 
 Route::get('/error', function () {
     return view('error', ['message' => session('message')]);

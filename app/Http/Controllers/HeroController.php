@@ -4,121 +4,101 @@ namespace App\Http\Controllers;
 
 use App\Models\Hero;
 use App\Models\Resource;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class HeroController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-        $perpage = $request->perpage ?? 2;
-
-        return view('heroes', [
-            'heroes' => Hero::paginate($perpage)->withQueryString()
-            ]);
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        return view('heroes', [
-            'heroes'=> Hero::all()->where('id', $id)->first()
-        ]);
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        if(! Gate::allows('create-hero'))
-        {
-            return redirect('/error')->with('message', 'У вас нет разрешения на добавление новых героев.');
-        }
-        return view('hero_create', ['resources' => Resource::all()]);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        if(! Gate::allows('create-hero'))
-        {
-            return redirect('/error')->with('message', 'У вас нет разрешения на добавление новых героев.');
-        }
         $validated = $request->validate([
-            'name'=> 'required|unique:heroes|max:255',
-            'rarity' => 'required|integer',
-            'element' => 'required|integer',
-            'specialty' => 'required|integer',
-            'core_skill_resource_A_id' => 'required|integer|exists:resources,id',
-            'core_skill_resource_S_id' => 'required|integer|exists:resources,id',
+            'perpage' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $hero = new Hero($validated);
-        $hero->save();
-
-        return redirect('/heroes');
+        return view('heroes', [
+            'heroes' => Hero::query()
+                ->orderBy('id')
+                ->with(['coreSkillResourceA', 'coreSkillResourceS'])
+                ->paginate($validated['perpage'] ?? 10)
+                ->withQueryString(),
+        ]);
     }
 
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function create(): View|RedirectResponse
     {
-        if(! Gate::allows('modify-hero'))
-        {
-            return redirect('/error')->with('message', 'У вас нет разрешения на редактирование героев.');
+        if (! Gate::allows('create-hero')) {
+            return redirect()->route('heroes.index')->with('error', 'У вас нет разрешения на добавление героев.');
         }
+
+        return view('hero_create', [
+            'hero' => null,
+            'resources' => Resource::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        if (! Gate::allows('create-hero')) {
+            return redirect()->route('heroes.index')->with('error', 'У вас нет разрешения на добавление героев.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100', 'unique:heroes,name'],
+            'rarity' => ['required', 'integer', 'between:1,3'],
+            'element' => ['required', 'integer', 'between:0,9'],
+            'specialty' => ['required', 'integer', 'between:0,6'],
+            'core_skill_resource_A_id' => ['required', 'integer', 'exists:resources,id'],
+            'core_skill_resource_S_id' => ['required', 'integer', 'exists:resources,id'],
+        ]);
+
+        Hero::create($validated);
+
+        return redirect()->route('heroes.index')->with('success', 'Герой успешно добавлен.');
+    }
+
+    public function edit(Hero $hero): View|RedirectResponse
+    {
+        if (! Gate::allows('modify-hero')) {
+            return redirect()->route('heroes.index')->with('error', 'У вас нет разрешения на редактирование героев.');
+        }
+
         return view('hero_edit', [
-            'hero' => Hero::all()->where('id', $id)->first(),
-            'resources' => Resource::all()
+            'hero' => $hero,
+            'resources' => Resource::query()->orderBy('name')->get(),
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, $id)
+    public function update(Request $request, Hero $hero): RedirectResponse
     {
-        if(! Gate::allows('modify-hero'))
-        {
-            return redirect('/error')->with('message', 'У вас нет разрешения на редактирование героев.');
+        if (! Gate::allows('modify-hero')) {
+            return redirect()->route('heroes.index')->with('error', 'У вас нет разрешения на редактирование героев.');
         }
-        $hero = Hero::findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'required|unique:heroes,name,' . $hero->id . '|max:255',
-            'rarity' => 'required|integer',
-            'element' => 'required|string',
-            'specialty' => 'required|string',
-            'core_skill_resource_A_id' => 'required|integer|exists:resources,id',
-            'core_skill_resource_S_id' => 'required|integer|exists:resources,id'
+            'name' => ['required', 'string', 'max:100', Rule::unique('heroes', 'name')->ignore($hero)],
+            'rarity' => ['required', 'integer', 'between:1,3'],
+            'element' => ['required', 'integer', 'between:0,9'],
+            'specialty' => ['required', 'integer', 'between:0,6'],
+            'core_skill_resource_A_id' => ['required', 'integer', 'exists:resources,id'],
+            'core_skill_resource_S_id' => ['required', 'integer', 'exists:resources,id'],
         ]);
 
         $hero->update($validated);
 
-        return redirect('/heroes');
+        return redirect()->route('heroes.index')->with('success', 'Изменения героя сохранены.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Hero $hero): RedirectResponse
     {
-        if(! Gate::allows('destroy-hero'))
-        {
-            return redirect('/error')->with('message', 'У вас нет разрешения на удаление героев.');
+        if (! Gate::allows('destroy-hero')) {
+            return redirect()->route('heroes.index')->with('error', 'У вас нет разрешения на удаление героев.');
         }
-        Hero::destroy($id);
-        return redirect('/heroes');
+
+        $hero->delete();
+
+        return redirect()->route('heroes.index')->with('success', 'Герой успешно удалён.');
     }
 }
