@@ -23,7 +23,7 @@
         <option value="2">A</option>
         <option value="1">B</option>
     </select>
-    @error('element')
+    @error('rarity')
     <div class="is-invalid"> {{ $message }}</div>
     @enderror
 <br>

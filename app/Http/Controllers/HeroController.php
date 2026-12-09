@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Hero;
 use App\Models\Resource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class HeroController extends Controller
 {
@@ -17,10 +18,10 @@ class HeroController extends Controller
         $perpage = $request->perpage ?? 2;
 
         return view('heroes', [
-            'heroes' => Hero::paginate($perpage)->withQueryString()        
+            'heroes' => Hero::paginate($perpage)->withQueryString()
             ]);
     }
-    
+
     /**
      * Display the specified resource.
      */
@@ -36,6 +37,10 @@ class HeroController extends Controller
      */
     public function create()
     {
+        if(! Gate::allows('create-hero'))
+        {
+            return redirect('/error')->with('message', 'У вас нет разрешения на добавление новых героев.');
+        }
         return view('hero_create', ['resources' => Resource::all()]);
     }
 
@@ -44,6 +49,10 @@ class HeroController extends Controller
      */
     public function store(Request $request)
     {
+        if(! Gate::allows('create-hero'))
+        {
+            return redirect('/error')->with('message', 'У вас нет разрешения на добавление новых героев.');
+        }
         $validated = $request->validate([
             'name'=> 'required|unique:heroes|max:255',
             'rarity' => 'required|integer',
@@ -65,6 +74,10 @@ class HeroController extends Controller
      */
     public function edit(string $id)
     {
+        if(! Gate::allows('modify-hero'))
+        {
+            return redirect('/error')->with('message', 'У вас нет разрешения на редактирование героев.');
+        }
         return view('hero_edit', [
             'hero' => Hero::all()->where('id', $id)->first(),
             'resources' => Resource::all()
@@ -76,6 +89,10 @@ class HeroController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if(! Gate::allows('modify-hero'))
+        {
+            return redirect('/error')->with('message', 'У вас нет разрешения на редактирование героев.');
+        }
         $hero = Hero::findOrFail($id);
 
         $validated = $request->validate([
@@ -97,6 +114,10 @@ class HeroController extends Controller
      */
     public function destroy(string $id)
     {
+        if(! Gate::allows('destroy-hero'))
+        {
+            return redirect('/error')->with('message', 'У вас нет разрешения на удаление героев.');
+        }
         Hero::destroy($id);
         return redirect('/heroes');
     }
